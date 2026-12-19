@@ -1,0 +1,49 @@
+name: Windows installer
+on:
+  push:
+    tags: [v1.1.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compile, package and verify installation
+        shell: pwsh
+        run: |
+          python -m pip install --target deps/tools cmake==4.5.1 ninja==1.13.2
+          ./release.ps1
+          deps/tools/cmake/data/bin/ctest.exe --test-dir buildSetup --output-on-failure -V
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win64
+          path: |
+            buildSetup/Stage37-Setup-x64.exe
+            buildSetup/Stage37-Source.tar.gz
+            buildSetup/SHA256SUMS.txt
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/tags/v1.1.0'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: win64
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create v1.1.0 --verify-tag --title "Stage37 Desktop 1.1.0 · Windows x64" --notes "Baixe **Stage37-Setup-x64.exe**, clique em Instalar e depois em Concluir. Aplicativo independente para Windows 10/11 x64, sem assinatura digital. Atalho na Área de Trabalho. Não inclui drivers ou VST3. Fontes correspondentes e licenças em **Stage37-Source.tar.gz**. GPLv3, JUCE AGPLv3 e demais licenças indicadas. Sem garantia. Projeto independente, sem vínculo oficial com o Stage37 original." Stage37-Setup-x64.exe Stage37-Source.tar.gz SHA256SUMS.txt

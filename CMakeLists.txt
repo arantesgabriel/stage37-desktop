@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.26)
 project(Stage37 VERSION 1.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 if(MSVC)
  add_compile_options(/utf-8 /bigobj)
@@ -37,3 +38,4 @@ target_link_libraries(checks PRIVATE Stage Pool core)
 target_include_directories(checks PRIVATE deps/JUCE/modules)
 target_compile_definitions(checks PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1)
 add_test(NAME integration COMMAND checks WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
